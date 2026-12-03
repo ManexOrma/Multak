@@ -29,7 +29,10 @@ interface Motivo {
   importeCentimos: number;
 }
 
-/** Poner multa en 3 toques: jugador → tipo → confirmar. La acción estrella de Multak. */
+/**
+ * Poner multa: jugadores → tipo → confirmar. La acción estrella de Multak.
+ * Se puede elegir a varios: a todos se les pone la misma multa.
+ */
 @Component({
   selector: 'app-poner-multa',
   imports: [FormRoot, FormField, Avatar, Icono, Inclinar],
@@ -45,10 +48,10 @@ export class PonerMulta {
   private readonly avisos = inject(AvisosService);
   private readonly injector = inject(Injector);
 
-  protected readonly jugador = signal<Saldo | null>(
-    this.equipo.multables().find((m) => m.miembro_id === this.datos.miembroId) ?? null,
+  protected readonly jugadores = signal<Saldo[]>(
+    this.equipo.multables().filter((m) => m.miembro_id === this.datos.miembroId),
   );
-  protected readonly paso = signal<Paso>(this.jugador() ? 'tipo' : 'jugador');
+  protected readonly paso = signal<Paso>(this.jugadores().length > 0 ? 'tipo' : 'jugador');
   protected readonly motivo = signal<Motivo | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly guardando = signal(false);
@@ -58,6 +61,19 @@ export class PonerMulta {
   /** El primer paso de esta hoja (si el jugador venía elegido, es «tipo»). */
   private readonly primerPaso: Paso = this.paso();
   protected readonly puedeVolver = computed(() => this.paso() !== this.primerPaso);
+
+  protected readonly elegidos = computed(
+    () => new Set(this.jugadores().map((j) => j.miembro_id ?? '')),
+  );
+  protected readonly todosElegidos = computed(
+    () => this.jugadores().length === this.equipo.multables().length,
+  );
+  /** «Ane», «Ane y Jon», «Ane, Jon y Mikel»… */
+  protected readonly nombres = computed(() =>
+    new Intl.ListFormat(this.i18n.locale, { type: 'conjunction' }).format(
+      this.jugadores().map((j) => j.nombre ?? ''),
+    ),
+  );
 
   protected readonly libreModelo = signal({ concepto: '', importe: '' });
   protected readonly libreForm = form(
@@ -97,8 +113,23 @@ export class PonerMulta {
     { submission: { action: () => this.poner() } },
   );
 
-  protected elegirJugador(jugador: Saldo): void {
-    this.jugador.set(jugador);
+  protected alternarJugador(jugador: Saldo): void {
+    this.jugadores.update((actuales) =>
+      actuales.some((j) => j.miembro_id === jugador.miembro_id)
+        ? actuales.filter((j) => j.miembro_id !== jugador.miembro_id)
+        : [...actuales, jugador],
+    );
+  }
+
+  protected alternarTodos(): void {
+    this.jugadores.set(this.todosElegidos() ? [] : [...this.equipo.multables()]);
+  }
+
+  protected continuarConJugadores(): void {
+    if (this.jugadores().length === 0) return;
+    // En el orden de la rejilla, no en el de los toques.
+    const orden = this.equipo.multables();
+    this.jugadores.update((elegidos) => orden.filter((m) => elegidos.includes(m)));
     this.irA('tipo');
   }
 
@@ -140,9 +171,9 @@ export class PonerMulta {
   }
 
   private async poner(): Promise<void> {
-    const jugador = this.jugador();
+    const miembroIds = this.jugadores().flatMap((j) => (j.miembro_id ? [j.miembro_id] : []));
     const motivo = this.motivo();
-    if (!jugador?.miembro_id || !motivo || this.guardando()) return;
+    if (miembroIds.length === 0 || !motivo || this.guardando()) return;
     this.guardando.set(true);
     this.error.set(null);
     const { fecha, nota } = this.detalleModelo();
@@ -150,13 +181,13 @@ export class PonerMulta {
       await this.equipo.ponerMulta(
         motivo.tipo
           ? {
-              miembroId: jugador.miembro_id,
+              miembroIds,
               tipoId: motivo.tipo.id,
               fecha,
               nota: nota.trim() || null,
             }
           : {
-              miembroId: jugador.miembro_id,
+              miembroIds,
               concepto: motivo.concepto,
               importeCentimos: motivo.importeCentimos,
               fecha,
@@ -165,9 +196,14 @@ export class PonerMulta {
       );
       await this.lanzarTarjeta();
       vibrar([14, 40, 14]);
-      this.avisos.mostrar(this.i18n.frase('gracia.multa-puesta', { nombre: jugador.nombre ?? '' }));
+      const nombre = this.nombres();
+      this.avisos.mostrar(
+        miembroIds.length === 1
+          ? this.i18n.frase('gracia.multa-puesta', { nombre })
+          : this.i18n.frase('gracia.multas-puestas', { nombre }),
+      );
       await cerrarHoja(this.ref, true);
-      this.equipo.resaltar(jugador.miembro_id);
+      this.equipo.resaltar(miembroIds);
     } catch (e) {
       this.error.set(this.i18n.error(e));
       this.guardando.set(false);

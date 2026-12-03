@@ -19,7 +19,16 @@ import { normalizarColores } from '../core/tema/klub';
   },
   template: `
     @if (foto(); as url) {
-      <img [src]="url" alt="" [width]="tamano()" [height]="tamano()" decoding="async" />
+      <!-- Sin fundido y sin esperar: la foto tiene que estar desde el primer momento. -->
+      <img
+        [src]="url"
+        alt=""
+        [width]="tamano()"
+        [height]="tamano()"
+        crossorigin="anonymous"
+        decoding="sync"
+        loading="eager"
+      />
     }
   `,
   styles: `
@@ -45,8 +54,9 @@ import { normalizarColores } from '../core/tema/klub';
       pointer-events: none;
     }
 
+    // Con foto no se pintan las rayas debajo (se verían un instante mientras carga).
     :host(.con-foto) {
-      background: var(--escudo-1);
+      background: var(--relleno);
     }
 
     img {
@@ -54,13 +64,6 @@ import { normalizarColores } from '../core/tema/klub';
       width: 100%;
       height: 100%;
       object-fit: cover;
-      animation: foto-aparece 300ms var(--ease-out);
-    }
-
-    @keyframes foto-aparece {
-      from {
-        opacity: 0;
-      }
     }
   `,
 })

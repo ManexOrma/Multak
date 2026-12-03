@@ -126,7 +126,7 @@ export const eu: Diccionario = {
   'menu.avisos': 'Jakinarazpenak',
   'menu.avisos-recibir': 'Abisuak gailu honetan',
   'menu.avisos-ayuda':
-    'Abisatuko dizugu multa bat jartzen dizutenean, ordainketa bat apuntatzen dizutenean eta, admina bazara, norbaitek sartu nahi duenean.',
+    'Abisatuko dizugu multa bat jartzen dizutenean (eta taldeko beste bati jartzen diotenean), ordainketa bat apuntatzen dizutenean, hilabete amaieran zerbait zor baduzu eta, admina bazara, norbaitek sartu nahi duenean.',
   'menu.avisos-instalar':
     'iPhonen, lehenik gehitu Multak hasierako pantailara (Partekatu → Gehitu hasierako pantailan) eta ireki handik.',
   'menu.avisos-bloqueado':
@@ -228,6 +228,11 @@ export const eu: Diccionario = {
   // --- Multa jarri ---
   'multa.titulo': 'Multa jarri',
   'multa.a-quien': 'Nori?',
+  'multa.varios-ayuda': 'Ukitu bat edo batzuk: guztiei multa bera jarriko zaie.',
+  'multa.todos': 'Denak',
+  'multa.ninguno': 'Bat ere ez',
+  'multa.continuar': (p) => `Jarraitu (${p.n})`,
+  'multa.cada-uno': (p) => `bakoitzak · ${p.total} guztira`,
   'multa.por-que': (p) => `${p.nombre}: zergatik?`,
   'multa.vacio-equipo': 'Oraindik ez dago inor taldean. Gehitu jokalariak Ezarpenetan.',
   'multa.otra': 'Beste multa bat (idatzi arrazoia eta zenbatekoa)',
@@ -437,6 +442,12 @@ export const eu: Diccionario = {
     (p) => `${p.nombre}: txartela. Ezta arbitroak ere ez zaitu jasaten.`,
     (p) => `${p.nombre}, zuk ordainduko duzu afaria berriz ere. Eskerrik asko, crack.`,
     (p) => `Apuntatuta, ${p.nombre}. Hau ez zaizu ahaztuko, entrenamenduak bezala.`,
+  ],
+  'gracia.multas-puestas': [
+    (p) => `${p.nombre}: multa! Atera zorroak.`,
+    (p) => `${p.nombre}: txartela denontzat. Ezta arbitroak ere ez zaituzte jasaten.`,
+    (p) => `Taldeko multa: ${p.nombre}. Poltsak eskerrak ematen dizkizue.`,
+    (p) => `Apuntatuta: ${p.nombre}. Gaurko afaria zuen kontura.`,
   ],
   'gracia.pago-registrado': [
     () => 'Ordainduta. Mirarria: dirua askatu du.',

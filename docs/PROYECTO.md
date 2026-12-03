@@ -120,7 +120,7 @@ Invariantes:
   - Después pregunta «¿Eres alguno de estos?» con las fichas reclamables, o «Soy nuevo».
   - Al terminar, invita a instalar la app y avisa de que en iPhone tendrá que volver a entrar dentro de la app instalada.
 - `/e/:equipoId`: inicio del equipo, con el bote, lo pendiente de cobro, el saldo de cada jugador y las últimas multas.
-- **Poner multa:** es la acción estrella, siempre a mano y en 3 toques como máximo (jugador → tipo → confirmar). También permite multa libre con concepto e importe.
+- **Poner multa:** es la acción estrella, siempre a mano (jugadores → tipo → confirmar). Se puede elegir a uno o a varios jugadores (o a todos): a cada uno se le pone la misma multa, en un solo insert. Desde la ficha de un jugador ya viene elegido. También permite multa libre con concepto e importe.
 - `/e/:equipoId/multas`: calendario del mes, con las multas y pagos de cada día y filtro por jugador. Se cambia de mes con flechas o deslizando. Al tocar un día se ve su detalle; anular pide confirmación.
 - `/e/:equipoId/jugador/:miembroId`: multas y pagos de un jugador. Desde aquí se registra un pago.
 - `/e/:equipoId/gastos`: registrar y listar los gastos del bote.

@@ -12,10 +12,11 @@ export type Pago = Tables<'pagos'>;
 export type Gasto = Tables<'gastos'>;
 export type TipoActivo = Pick<Tables<'tipos_multa'>, 'id' | 'nombre' | 'importe_centimos'>;
 
+/** La misma multa para uno o varios jugadores. */
 export type NuevaMulta =
-  | { miembroId: string; tipoId: string; fecha: string; nota: string | null }
+  | { miembroIds: string[]; tipoId: string; fecha: string; nota: string | null }
   | {
-      miembroId: string;
+      miembroIds: string[];
       concepto: string;
       importeCentimos: number;
       fecha: string;
@@ -41,8 +42,8 @@ export class EquipoService {
   readonly pagos = signal<Pago[]>([]);
   readonly tipos = signal<TipoActivo[]>([]);
   readonly cargado = signal(false);
-  /** Jugador al que se acaba de multar (la lista lo resalta un instante). */
-  readonly ultimoMultado = signal<string | null>(null);
+  /** Jugadores a los que se acaba de multar (la lista los resalta un instante). */
+  readonly ultimosMultados = signal<ReadonlySet<string>>(new Set());
   /** Mi ficha en este equipo (la fija la estructura del equipo). */
   readonly miFicha = signal<MiEquipo | null>(null);
   readonly puedeGestionar = computed(() => {
@@ -81,7 +82,15 @@ export class EquipoService {
       this.cargarTipos(),
       this.cargarPagos(),
     ]);
-    this.cargado.set(true);
+    if (this.vigente(equipoId)) this.cargado.set(true);
+  }
+
+  /**
+   * ¿Sigue en pantalla este equipo? Al cambiar de equipo puede quedar una carga del
+   * anterior en vuelo: si llega tarde, se descarta para no pisar los datos del nuevo.
+   */
+  private vigente(equipoId: string): boolean {
+    return equipoId === this.equipoId;
   }
 
   saldoDe(miembroId: string): Saldo | undefined {
@@ -102,12 +111,12 @@ export class EquipoService {
 
   // --- Acciones (tesorero y admin; las RLS lo garantizan) -----------------------------
 
-  async ponerMulta(multa: NuevaMulta): Promise<Multa> {
-    const fila: TablesInsert<'multas'> =
+  async ponerMulta(multa: NuevaMulta): Promise<Multa[]> {
+    const filas: TablesInsert<'multas'>[] = multa.miembroIds.map((miembroId) =>
       'tipoId' in multa
         ? {
             equipo_id: this.equipoId,
-            miembro_id: multa.miembroId,
+            miembro_id: miembroId,
             tipo_multa_id: multa.tipoId,
             // El trigger copia nombre e importe del catálogo; estos valores se ignoran.
             concepto: '-',
@@ -117,22 +126,24 @@ export class EquipoService {
           }
         : {
             equipo_id: this.equipoId,
-            miembro_id: multa.miembroId,
+            miembro_id: miembroId,
             concepto: multa.concepto,
             importe_centimos: multa.importeCentimos,
             fecha: multa.fecha,
             nota: multa.nota,
-          };
-    const creada = exigir(await this.supabase.from('multas').insert(fila).select().single());
-    this.notificaciones.avisar('multa', creada.id);
+          },
+    );
+    // Un solo insert: o se ponen todas o ninguna.
+    const creadas = exigir(await this.supabase.from('multas').insert(filas).select());
+    for (const creada of creadas) this.notificaciones.avisar('multa', creada.id);
     await Promise.all([this.cargarCuentas(), this.cargarMultas()]);
-    return creada;
+    return creadas;
   }
 
-  /** Resalta un instante la fila del jugador recién multado (cuando ya se ve la lista). */
-  resaltar(miembroId: string): void {
-    this.ultimoMultado.set(miembroId);
-    setTimeout(() => this.ultimoMultado.set(null), 2000);
+  /** Resalta un instante las filas de los recién multados (cuando ya se ve la lista). */
+  resaltar(miembroIds: string[]): void {
+    this.ultimosMultados.set(new Set(miembroIds));
+    setTimeout(() => this.ultimosMultados.set(new Set()), 2000);
   }
 
   async anularMulta(multaId: string): Promise<void> {
@@ -196,70 +207,72 @@ export class EquipoService {
   // --- Carga ---------------------------------------------------------------------------
 
   private async cargarCuentas(): Promise<void> {
+    const equipoId = this.equipoId;
     const [resumen, saldos] = await Promise.all([
-      this.supabase.from('resumen_equipo').select('*').eq('equipo_id', this.equipoId).single(),
+      this.supabase.from('resumen_equipo').select('*').eq('equipo_id', equipoId).single(),
       this.supabase
         .from('saldos_miembros')
         .select('*')
-        .eq('equipo_id', this.equipoId)
+        .eq('equipo_id', equipoId)
         .eq('pendiente', false)
         .order('saldo_centimos', { ascending: false })
         .order('nombre'),
     ]);
+    if (!this.vigente(equipoId)) return;
     this.resumen.set(exigir(resumen));
     this.saldos.set(exigir(saldos));
   }
 
   private async cargarMultas(): Promise<void> {
-    this.multas.set(
-      exigir(
-        await this.supabase
-          .from('multas')
-          .select('*')
-          .eq('equipo_id', this.equipoId)
-          .order('fecha', { ascending: false })
-          .order('creado_en', { ascending: false })
-          .limit(500),
-      ),
+    const equipoId = this.equipoId;
+    const multas = exigir(
+      await this.supabase
+        .from('multas')
+        .select('*')
+        .eq('equipo_id', equipoId)
+        .order('fecha', { ascending: false })
+        .order('creado_en', { ascending: false })
+        .limit(500),
     );
+    if (this.vigente(equipoId)) this.multas.set(multas);
   }
 
   private async cargarGastos(): Promise<void> {
-    this.gastos.set(
-      exigir(
-        await this.supabase
-          .from('gastos')
-          .select('*')
-          .eq('equipo_id', this.equipoId)
-          .order('fecha', { ascending: false })
-          .order('creado_en', { ascending: false }),
-      ),
+    const equipoId = this.equipoId;
+    const gastos = exigir(
+      await this.supabase
+        .from('gastos')
+        .select('*')
+        .eq('equipo_id', equipoId)
+        .order('fecha', { ascending: false })
+        .order('creado_en', { ascending: false }),
     );
+    if (this.vigente(equipoId)) this.gastos.set(gastos);
   }
 
   private async cargarPagos(): Promise<void> {
-    this.pagos.set(
-      exigir(
-        await this.supabase
-          .from('pagos')
-          .select('*')
-          .eq('equipo_id', this.equipoId)
-          .order('fecha', { ascending: false })
-          .limit(500),
-      ),
+    const equipoId = this.equipoId;
+    const pagos = exigir(
+      await this.supabase
+        .from('pagos')
+        .select('*')
+        .eq('equipo_id', equipoId)
+        .order('fecha', { ascending: false })
+        .limit(500),
     );
+    if (this.vigente(equipoId)) this.pagos.set(pagos);
   }
 
   private async cargarTipos(): Promise<void> {
-    this.tipos.set(
-      exigir(
-        await this.supabase
-          .from('tipos_multa')
-          .select('id, nombre, importe_centimos')
-          .eq('equipo_id', this.equipoId)
-          .eq('activo', true)
-          .order('nombre'),
-      ),
+    const equipoId = this.equipoId;
+    const tipos = exigir(
+      await this.supabase
+        .from('tipos_multa')
+        .select('id, nombre, importe_centimos')
+        .eq('equipo_id', equipoId)
+        .eq('activo', true)
+        .order('nombre'),
     );
+    if (this.vigente(equipoId)) this.tipos.set(tipos);
   }
 }

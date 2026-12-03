@@ -24,7 +24,22 @@
   list-style: none;
 }
 
+.ayuda-varios {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -6px 4px 12px;
+  font-size: 15px;
+  color: var(--texto-2);
+
+  .boton-enlace {
+    flex: none;
+  }
+}
+
 .jugador {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -56,6 +71,11 @@
     transition: transform 300ms var(--ease-muelle);
   }
 
+  &.elegido {
+    background: var(--celda-2);
+    box-shadow: inset 0 0 0 2px var(--tinte);
+  }
+
   .nombre {
     max-width: 100%;
     overflow: hidden;
@@ -72,6 +92,52 @@
   app-icono {
     width: 22px;
     height: 22px;
+  }
+}
+
+// Marca de «elegido» en la esquina de la casilla.
+.marca-elegido {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--klub);
+  color: var(--sobre-klub);
+  animation: marca-entra 260ms var(--ease-muelle);
+
+  app-icono {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@keyframes marca-entra {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+// «Continuar» siempre a mano aunque la plantilla sea larga.
+.pie-jugadores {
+  position: sticky;
+  bottom: 0;
+  margin-top: 14px;
+  padding: 10px 0 4px;
+  background: linear-gradient(transparent, var(--fondo-hoja) 30%);
+}
+
+// Varios jugadores: avatares montados uno sobre otro.
+.avatares {
+  display: inline-flex;
+  flex: none;
+
+  app-avatar + app-avatar {
+    margin-left: -10px;
   }
 }
 
@@ -182,7 +248,7 @@
   font-size: 17px;
   font-weight: 600;
 
-  span {
+  .tarjeta-nombres {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -196,6 +262,12 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+}
+
+.tarjeta-cada-uno {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .tarjeta-fecha {

@@ -17,26 +17,56 @@
     @if (equipo.multables().length === 0) {
       <p class="estado-vacio">{{ t('multa.vacio-equipo') }}</p>
     } @else {
-      <ul class="jugadores">
+      <div class="ayuda-varios">
+        <p id="multa-varios-ayuda">{{ t('multa.varios-ayuda') }}</p>
+        <button type="button" class="boton-enlace" (click)="alternarTodos()">
+          {{ todosElegidos() ? t('multa.ninguno') : t('multa.todos') }}
+        </button>
+      </div>
+      <ul class="jugadores" aria-describedby="multa-varios-ayuda">
         @for (miembro of equipo.multables(); track miembro.miembro_id; let i = $index) {
+          @let elegido = elegidos().has(miembro.miembro_id ?? '');
           <li [style.--i]="i">
-            <button type="button" class="jugador" (click)="elegirJugador(miembro)">
-              <app-avatar [nombre]="miembro.nombre ?? ''" [tamano]="52" />
+            <button
+              type="button"
+              class="jugador"
+              [class.elegido]="elegido"
+              [attr.aria-pressed]="elegido"
+              (click)="alternarJugador(miembro)"
+            >
+              <app-avatar [nombre]="miembro.nombre ?? ''" [tamano]="52" [destacado]="elegido" />
               <span class="nombre">{{ miembro.nombre }}</span>
+              @if (elegido) {
+                <span class="marca-elegido" aria-hidden="true">
+                  <app-icono nombre="check" [grosor]="3" />
+                </span>
+              }
             </button>
           </li>
         }
       </ul>
+      <div class="pie-jugadores">
+        <button
+          type="button"
+          class="boton boton-principal boton-ancho"
+          [disabled]="jugadores().length === 0"
+          (click)="continuarConJugadores()"
+        >
+          {{ t('multa.continuar', { n: jugadores().length }) }}
+        </button>
+      </div>
     }
   }
 
   @case ('tipo') {
-    @if (jugador(); as j) {
-      <p class="paso" data-paso tabindex="-1">
-        <app-avatar [nombre]="j.nombre ?? ''" [tamano]="28" />
-        {{ t('multa.por-que', { nombre: j.nombre ?? '' }) }}
-      </p>
-    }
+    <p class="paso" data-paso tabindex="-1">
+      <span class="avatares">
+        @for (j of jugadores().slice(0, 3); track j.miembro_id) {
+          <app-avatar [nombre]="j.nombre ?? ''" [tamano]="28" />
+        }
+      </span>
+      {{ t('multa.por-que', { nombre: nombres() }) }}
+    </p>
     <ul class="lista">
       @for (tipo of equipo.tipos(); track tipo.id; let i = $index) {
         <li [style.--i]="i">
@@ -60,7 +90,7 @@
 
   @case ('libre') {
     <p class="paso" data-paso tabindex="-1">
-      {{ t('multa.otra-a', { nombre: jugador()?.nombre ?? '' }) }}
+      {{ t('multa.otra-a', { nombre: nombres() }) }}
     </p>
     <form [formRoot]="libreForm" class="pila">
       <label for="libre-concepto">{{ t('multa.motivo') }}</label>
@@ -99,8 +129,10 @@
   }
 
   @case ('confirmar') {
-    @if (jugador(); as j) {
+    @if (jugadores().length > 0) {
       @if (motivo(); as m) {
+        @let varios = jugadores().length > 1;
+        @let total = i18n.euros(m.importeCentimos * jugadores().length);
         <div class="escenario">
           <article
             #tarjeta
@@ -110,20 +142,29 @@
             tabindex="-1"
             [attr.aria-label]="
               t('multa.etiqueta', {
-                nombre: j.nombre ?? '',
+                nombre: nombres(),
                 motivo: m.concepto,
-                importe: i18n.euros(m.importeCentimos),
+                importe: varios
+                  ? i18n.euros(m.importeCentimos) + ' ' + t('multa.cada-uno', { total })
+                  : i18n.euros(m.importeCentimos),
               })
             "
           >
             <span class="cinta" aria-hidden="true"></span>
             <span class="tarjeta-brillo" aria-hidden="true"></span>
             <div class="tarjeta-quien">
-              <app-avatar [nombre]="j.nombre ?? ''" [tamano]="32" [destacado]="true" />
-              <span>{{ j.nombre }}</span>
+              <span class="avatares">
+                @for (j of jugadores().slice(0, 3); track j.miembro_id) {
+                  <app-avatar [nombre]="j.nombre ?? ''" [tamano]="32" [destacado]="true" />
+                }
+              </span>
+              <span class="tarjeta-nombres">{{ nombres() }}</span>
             </div>
             <p class="tarjeta-motivo">{{ m.concepto }}</p>
             <p class="tarjeta-importe cifra">{{ i18n.euros(m.importeCentimos) }}</p>
+            @if (varios) {
+              <p class="tarjeta-cada-uno">{{ t('multa.cada-uno', { total }) }}</p>
+            }
             <p class="tarjeta-fecha">{{ equipo.miFicha()?.equipo_nombre }} · {{ fechaTexto() }}</p>
           </article>
         </div>

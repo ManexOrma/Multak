@@ -68,7 +68,7 @@
               <li [style.--i]="i">
                 <a
                   class="fila"
-                  [class.recien-multado]="saldo.miembro_id === equipo.ultimoMultado()"
+                  [class.recien-multado]="equipo.ultimosMultados().has(saldo.miembro_id ?? '')"
                   [routerLink]="['jugador', saldo.miembro_id]"
                 >
                   <app-avatar

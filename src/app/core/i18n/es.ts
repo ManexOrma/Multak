@@ -125,7 +125,7 @@ export const es = {
   'menu.avisos': 'Notificaciones',
   'menu.avisos-recibir': 'Avisos en este móvil',
   'menu.avisos-ayuda':
-    'Te avisamos cuando te ponen una multa, cuando te apuntan un pago y, si eres admin, cuando alguien pide entrar.',
+    'Te avisamos cuando te ponen una multa (y cuando le cae a otro del equipo), cuando te apuntan un pago, a fin de mes si debes algo y, si eres admin, cuando alguien pide entrar.',
   'menu.avisos-instalar':
     'En iPhone, primero añade Multak a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí.',
   'menu.avisos-bloqueado':
@@ -227,6 +227,11 @@ export const es = {
   // --- Poner multa ---
   'multa.titulo': 'Poner multa',
   'multa.a-quien': '¿A quién?',
+  'multa.varios-ayuda': 'Toca a uno o a varios: a todos se les pone la misma.',
+  'multa.todos': 'Todos',
+  'multa.ninguno': 'Ninguno',
+  'multa.continuar': (p: { n: number }) => `Continuar (${p.n})`,
+  'multa.cada-uno': (p: { total: string }) => `cada uno · ${p.total} en total`,
   'multa.por-que': (p: { nombre: string }) => `¿Por qué a ${p.nombre}?`,
   'multa.vacio-equipo': 'Aún no hay nadie en el equipo. Añade jugadores en Ajustes.',
   'multa.otra': 'Otra multa (escribe motivo e importe)',
@@ -440,6 +445,12 @@ export const es = {
     (p: { nombre: string }) => `Tarjeta para ${p.nombre}. Ni el árbitro te aguanta.`,
     (p: { nombre: string }) => `${p.nombre} vuelve a pagar la cena de todos. Gracias, crack.`,
     (p: { nombre: string }) => `Apuntado, ${p.nombre}. Esta no se te olvida como los entrenos.`,
+  ],
+  'gracia.multas-puestas': [
+    (p: { nombre: string }) => `Multa para ${p.nombre}. Id sacando la cartera.`,
+    (p: { nombre: string }) => `${p.nombre}: tarjeta para todos. Ni el árbitro os aguanta.`,
+    (p: { nombre: string }) => `Multa en grupo para ${p.nombre}. El bote os lo agradece.`,
+    (p: { nombre: string }) => `Apuntados ${p.nombre}. La cena de hoy corre de vuestra cuenta.`,
   ],
   'gracia.pago-registrado': [
     () => 'Pagado. Milagro: ha soltado la pasta.',

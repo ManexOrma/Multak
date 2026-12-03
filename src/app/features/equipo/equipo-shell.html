@@ -2,7 +2,7 @@
   <!-- El escudo del club, sin color y casi transparente, al fondo de todas las pantallas. -->
   <div class="marca-agua" [class.con-foto]="!!foto()" aria-hidden="true">
     @if (foto(); as url) {
-      <img [src]="url" alt="" decoding="async" />
+      <img [src]="url" alt="" crossorigin="anonymous" decoding="sync" loading="eager" />
     } @else {
       <app-escudo
         [color]="equipo.miFicha()?.color"

@@ -12,7 +12,6 @@
   pointer-events: none;
   opacity: 0.06;
   filter: grayscale(1);
-  animation: marca-agua-entra 1200ms var(--ease-out) both;
 
   img,
   app-escudo {
@@ -38,13 +37,6 @@
   :host-context(html:not([data-tema='claro'])) .marca-agua.con-foto {
     filter: grayscale(1) invert(1);
     mix-blend-mode: screen;
-  }
-}
-
-@keyframes marca-agua-entra {
-  from {
-    opacity: 0;
-    scale: 0.94;
   }
 }
 
